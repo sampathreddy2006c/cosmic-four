@@ -1,0 +1,13 @@
+{
+  "name": "cosmic-four",
+  "version": "1.0.0",
+  "description": "Cosmic Four — Server-authoritative online multiplayer Connect Four built with Node.js built-in modules only.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

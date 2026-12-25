@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b1a" />
+  <title>Cosmic Four — Online Multiplayer Connect Four</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="cosmos-bg" aria-hidden="true">
+    <div class="stars stars-sm"></div>
+    <div class="stars stars-lg"></div>
+    <div class="nebula nebula-1"></div>
+    <div class="nebula nebula-2"></div>
+  </div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <span class="logo-disc logo-disc-1"></span>
+          <span class="logo-disc logo-disc-2"></span>
+        </div>
+        <div>
+          <h1 class="brand-title">Cosmic Four</h1>
+          <p class="brand-subtitle">2-Player Orbital Connect Four</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="socket-badge" class="status-pill status-connecting" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="socket-badge-text">Connecting</span>
+        </div>
+        <button
+          type="button"
+          id="sound-toggle-btn"
+          class="btn btn-icon"
+          aria-pressed="false"
+          title="Toggle sound effects"
+        >
+          <span id="sound-icon" aria-hidden="true">🔊</span>
+          <span class="sr-only">Toggle sound effects</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- LOBBY VIEW -->
+      <section id="lobby-view" class="panel lobby-panel" aria-label="Game Lobby">
+        <div class="lobby-hero">
+          <span class="eyebrow">Real-Time Multiplayer</span>
+          <h2>Challenge a Friend Anywhere</h2>
+          <p class="lobby-desc">
+            Create a private room to get a 6-character code, or enter a room code to join a live match.
+          </p>
+        </div>
+
+        <div class="form-group">
+          <label for="player-name-input" class="field-label">Your Callsign <span class="optional">(optional)</span></label>
+          <input
+            id="player-name-input"
+            class="text-input"
+            type="text"
+            maxlength="18"
+            autocomplete="nickname"
+            placeholder="e.g. Nova, Commander 1"
+          />
+        </div>
+
+        <div id="lobby-error" class="alert alert-error hidden" role="alert"></div>
+
+        <div class="lobby-actions">
+          <div class="action-card action-card-create">
+            <h3>Start a New Match</h3>
+            <p>Generate a room code and invite a second player.</p>
+            <button type="button" id="create-room-btn" class="btn btn-primary btn-full">
+              Create Room
+            </button>
+          </div>
+
+          <div class="divider" aria-hidden="true"><span>OR</span></div>
+
+          <form id="join-room-form" class="action-card action-card-join" novalidate>
+            <h3>Join by Room Code</h3>
+            <p>Enter the 6-character code shared by your friend.</p>
+            <div class="join-row">
+              <label for="room-code-input" class="sr-only">Room code</label>
+              <input
+                id="room-code-input"
+                class="text-input code-input"
+                type="text"
+                maxlength="6"
+                autocapitalize="characters"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="ABC234"
+              />
+              <button type="submit" id="join-room-btn" class="btn btn-secondary">
+                Join Room
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <details class="rules-box">
+          <summary>How to Play &amp; Rules</summary>
+          <ul>
+            <li>Players alternate dropping discs into the 7×6 gravity grid.</li>
+            <li>First player to align <strong>4 discs</strong> horizontally, vertically, or diagonally wins.</li>
+            <li>Rematches alternate who goes first so multi-game series stay fair.</li>
+            <li>If your connection drops or you refresh the tab, your private token automatically reconnects you.</li>
+          </ul>
+        </details>
+      </section>
+
+      <!-- GAME VIEW -->
+      <section id="game-view" class="game-layout hidden" aria-label="Game Arena">
+        <!-- Room Toolbar -->
+        <div class="room-bar panel">
+          <div class="room-code-group">
+            <span class="room-label">Room</span>
+            <strong id="room-code-display" class="room-code-badge">------</strong>
+            <button type="button" id="copy-code-btn" class="btn btn-ghost btn-sm">
+              Copy Code
+            </button>
+            <button type="button" id="copy-link-btn" class="btn btn-ghost btn-sm">
+              Copy Link
+            </button>
+          </div>
+          <div class="room-meta-group">
+            <span id="game-number-badge" class="meta-pill">Game 1</span>
+            <span id="draws-badge" class="meta-pill">Draws: 0</span>
+            <button type="button" id="leave-room-btn" class="btn btn-danger-ghost btn-sm">
+              Leave Room
+            </button>
+          </div>
+        </div>
+
+        <!-- Players HUD -->
+        <div class="players-hud">
+          <article id="player-card-1" class="player-card player-card-1">
+            <div class="player-disc-wrap">
+              <div class="disc-preview disc-p1" aria-hidden="true"></div>
+            </div>
+            <div class="player-info">
+              <div class="player-name-row">
+                <span id="p1-name" class="player-name">Commander 1</span>
+                <span id="p1-you-tag" class="you-tag hidden">YOU</span>
+              </div>
+              <div class="player-sub-row">
+                <span id="p1-status" class="conn-badge conn-online">Online</span>
+                <span id="p1-wins" class="wins-badge">Wins: 0</span>
+              </div>
+            </div>
+            <div id="p1-turn-tag" class="turn-tag hidden">Turn</div>
+          </article>
+
+          <article id="player-card-2" class="player-card player-card-2">
+            <div class="player-disc-wrap">
+              <div class="disc-preview disc-p2" aria-hidden="true"></div>
+            </div>
+            <div class="player-info">
+              <div class="player-name-row">
+                <span id="p2-name" class="player-name">Waiting...</span>
+                <span id="p2-you-tag" class="you-tag hidden">YOU</span>
+              </div>
+              <div class="player-sub-row">
+                <span id="p2-status" class="conn-badge conn-waiting">Open Seat</span>
+                <span id="p2-wins" class="wins-badge">Wins: 0</span>
+              </div>
+            </div>
+            <div id="p2-turn-tag" class="turn-tag hidden">Turn</div>
+          </article>
+        </div>
+
+        <!-- Dynamic Match Status Banner -->
+        <div id="match-banner" class="match-banner panel" aria-live="polite">
+          <div class="match-banner-main">
+            <p id="match-status-text" class="match-status-text">Waiting for opponent...</p>
+            <p id="match-subtext" class="match-subtext"></p>
+          </div>
+          <div id="match-actions" class="match-actions hidden">
+            <button type="button" id="rematch-btn" class="btn btn-primary">
+              Rematch
+            </button>
+            <button type="button" id="back-lobby-btn" class="btn btn-secondary hidden">
+              Back to Lobby
+            </button>
+          </div>
+        </div>
+
+        <!-- Waiting Share Card (shown while waiting for Player 2) -->
+        <div id="waiting-card" class="waiting-card panel hidden">
+          <div class="waiting-spinner" aria-hidden="true"></div>
+          <div>
+            <h3>Share this code with your opponent</h3>
+            <p class="waiting-code-large" id="waiting-code-large">------</p>
+            <p class="waiting-hint">
+              The match starts automatically as soon as Player 2 joins.
+            </p>
+          </div>
+        </div>
+
+        <!-- Connect Four Board -->
+        <div class="board-stage">
+          <div
+            id="game-board"
+            class="board-frame"
+            role="grid"
+            aria-label="Cosmic Four 7 by 6 board"
+          ></div>
+          <p class="keyboard-hint">
+            Tip: Tap or click any column to drop a disc. Desktop keys <kbd>1</kbd>–<kbd>7</kbd> also drop discs.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
